@@ -490,7 +490,7 @@ func (c DeviceCharacteristic) EnableNotificationsWithMode(mode NotificationMode,
 		defer reader.Release()
 
 		buflen, err := buf.GetLength()
-		if err != nil {
+		if err != nil || buflen == 0 {
 			return
 		}
 

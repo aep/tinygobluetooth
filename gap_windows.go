@@ -253,12 +253,19 @@ func getScanResultFromArgs(args *advertisement.BluetoothLEAdvertisementReceivedE
 		vector, _ = winAdv.GetServiceUuids()
 		size, _ = vector.GetSize()
 		for i := uint32(0); i < size; i++ {
-			element, _ := vector.GetAt(i)
-			// element is not a pointer, but a GUID struct. But we cannot convert
-			// unsafe.Pointer to a non-pointer type, so instead we are doing this:
-			serviceGUID := (*syscall.GUID)(unsafe.Pointer(&element))
-			uuid := GUIDToUUID(*serviceGUID)
-			serviceUUIDs = append(serviceUUIDs, uuid)
+			// IVectorView.GetAt writes into an unsafe.Pointer-sized out param (8 bytes),
+			// but a GUID is 16 bytes. Call the COM vtable directly with a full GUID buffer.
+			var guid syscall.GUID
+			hr, _, _ := syscall.SyscallN(
+				vector.VTable().GetAt,
+				uintptr(unsafe.Pointer(vector)),
+				uintptr(i),
+				uintptr(unsafe.Pointer(&guid)),
+			)
+			if hr != 0 {
+				continue
+			}
+			serviceUUIDs = append(serviceUUIDs, GUIDToUUID(guid))
 		}
 	}
 
