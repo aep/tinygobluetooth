@@ -494,6 +494,11 @@ func (c DeviceCharacteristic) EnableNotificationsWithMode(mode NotificationMode,
 			return
 		}
 
+		if buflen == 0 {
+			callback(nil)
+			return
+		}
+
 		data, err := reader.ReadBytes(buflen)
 		if err != nil {
 			return
